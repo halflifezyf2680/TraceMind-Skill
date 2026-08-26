@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TraceMind · 给 AI 编程助手一个不会失忆的项目大脑</title>
+<meta name="description" content="TraceMind 是零配置、面向 AI 编程助手的项目级局部记忆引擎。纯 Python 标准库脚本，无需部署 MCP 服务，即可赋予 AI 持久化的项目记忆能力。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b6cff'/%3E%3Ctext x='16' y='21' font-size='13' font-family='monospace' font-weight='700' fill='white' text-anchor='middle'%3ETM%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --bg-soft: #eef2f7;
+    --card: #ffffff;
+    --text: #1c2433;
+    --muted: #5b6879;
+    --line: #e3e9f1;
+    --accent: #5b6cff;
+    --accent-2: #9061f9;
+    --accent-soft: rgba(91, 108, 255, .09);
+    --code-bg: #0f172a;
+    --code-text: #dbe4ff;
+    --shadow: 0 10px 30px -12px rgba(28, 36, 51, .16);
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "JetBrains Mono", monospace;
+  }
+  html.dark {
+    --bg: #0b1120;
+    --bg-soft: #101a30;
+    --card: #131d33;
+    --text: #e6ecf7;
+    --muted: #93a1b8;
+    --line: #23304a;
+    --accent: #8ea1ff;
+    --accent-2: #b79bff;
+    --accent-soft: rgba(142, 161, 255, .12);
+    --code-bg: #0a101f;
+    --code-text: #cdd8f6;
+    --shadow: 0 14px 34px -14px rgba(0, 0, 0, .55);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    line-height: 1.65;
+    transition: background .25s ease, color .25s ease;
+  }
+  ::selection { background: var(--accent); color: #fff; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- top bar ---------- */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  nav { display: flex; align-items: center; gap: 20px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: .2px; text-decoration: none; color: var(--text); }
+  .brand .dot {
+    width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; font-size: 12px; font-family: var(--mono); font-weight: 700;
+  }
+  nav .links { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+  nav a.link { color: var(--muted); text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 8px; }
+  nav a.link:hover { color: var(--text); background: var(--accent-soft); }
+  .theme-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    width: 34px; height: 34px; border-radius: 9px; cursor: pointer; font-size: 15px;
+    display: grid; place-items: center;
+  }
+  .theme-btn:hover { color: var(--text); }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 84px 0 56px; position: relative; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -40% -20% auto; height: 130%;
+    background:
+      radial-gradient(420px 260px at 22% 18%, rgba(91, 108, 255, .13), transparent 70%),
+      radial-gradient(420px 260px at 76% 6%, rgba(144, 97, 249, .11), transparent 70%);
+    pointer-events: none;
+  }
+  .hero .inner { position: relative; display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--line); background: var(--card);
+    padding: 5px 14px; border-radius: 999px; font-size: 13px; color: var(--muted);
+  }
+  .pill b { color: var(--accent); font-weight: 600; }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.18; letter-spacing: -.5px; margin: 18px 0 16px; font-weight: 800; }
+  h1 .grad {
+    background: linear-gradient(100deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p.lead { color: var(--muted); font-size: 17px; max-width: 480px; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 22px; border-radius: 11px; font-size: 15px; font-weight: 600;
+    text-decoration: none; transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 8px 22px -8px rgba(91, 108, 255, .55); }
+  .btn.ghost { border: 1px solid var(--line); color: var(--text); background: var(--card); }
+
+  .terminal {
+    background: var(--code-bg); border-radius: 16px; box-shadow: var(--shadow);
+    font-family: var(--mono); font-size: 13px; overflow: hidden; border: 1px solid rgba(148, 163, 184, .18);
+  }
+  .terminal .bar { display: flex; gap: 7px; padding: 13px 16px; border-bottom: 1px solid rgba(148, 163, 184, .14); }
+  .terminal .bar i { width: 11px; height: 11px; border-radius: 50%; background: #334155; }
+  .terminal .bar i:nth-child(1) { background: #f66; } .terminal .bar i:nth-child(2) { background: #fc3; } .terminal .bar i:nth-child(3) { background: #4c4; }
+  .terminal pre { padding: 18px 20px 22px; color: var(--code-text); line-height: 2; overflow-x: auto; }
+  .terminal .cm { color: #64748b; } .terminal .gr { color: #86efac; } .terminal .or { color: #fca5a5; }
+
+  /* ---------- sections ---------- */
+  section { padding: 64px 0; }
+  .sec-head { margin-bottom: 40px; max-width: 620px; }
+  .sec-head .kicker { font-size: 13px; font-weight: 700; letter-spacing: 2.5px; color: var(--accent); text-transform: uppercase; }
+  .sec-head h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.4px; margin: 10px 0 10px; }
+  .sec-head p { color: var(--muted); }
+
+  /* features */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 26px 24px; box-shadow: var(--shadow); transition: transform .18s ease;
+  }
+  .card:hover { transform: translateY(-3px); }
+  .card .ico {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--accent-soft); font-size: 20px; margin-bottom: 16px;
+  }
+  .card h3 { font-size: 16.5px; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: 14px; }
+  .card code { font-family: var(--mono); font-size: 12.5px; background: var(--accent-soft); color: var(--accent); padding: 1px 6px; border-radius: 5px; }
+
+  /* flow */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; counter-reset: step; }
+  .step {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px 20px;
+    position: relative; counter-increment: step; box-shadow: var(--shadow);
+  }
+  .step::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--mono); font-size: 13px; font-weight: 700;
+    color: var(--accent); background: var(--accent-soft);
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .step::after {
+    content: "→"; position: absolute; right: -14px; top: 50%; transform: translateY(-50%);
+    color: var(--accent); font-weight: 700; z-index: 2; opacity: .7;
+  }
+  .step:last-child::after { display: none; }
+  .step h3 { font-size: 15.5px; margin: 14px 0 6px; }
+  .step p { color: var(--muted); font-size: 13.5px; }
+  .step code { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+  /* scripts table */
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+  th, td { text-align: left; padding: 15px 20px; font-size: 14px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: none; }
+  th { background: var(--bg-soft); color: var(--muted); font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; }
+  td.script { font-family: var(--mono); color: var(--accent); font-weight: 600; white-space: nowrap; }
+  td.quotes { color: var(--muted); font-size: 13.5px; }
+
+  /* triggers */
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; }
+  .chip {
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    padding: 12px 22px; font-size: 15px; box-shadow: var(--shadow);
+  }
+  .chip b { color: var(--accent); }
+  .chip small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+
+  footer { border-top: 1px solid var(--line); padding: 34px 0 44px; color: var(--muted); font-size: 13.5px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 880px) {
+    .hero .inner { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .flow { grid-template-columns: 1fr 1fr; }
+    .step::after { display: none; }
+  }
+  @media (max-width: 560px) {
+    .grid, .flow { grid-template-columns: 1fr; }
+    nav .links a.link { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#"><span class="dot">TM</span>TraceMind</a>
+      <div class="links">
+        <a class="link" href="#features">特性</a>
+        <a class="link" href="#how">架构</a>
+        <a class="link" href="#scripts">脚本</a>
+        <a class="link" href="#usage">使用</a>
+        <button class="theme-btn" id="themeBtn" title="切换主题" aria-label="切换主题">◐</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="wrap inner">
+    <div>
+      <span class="pill"><b>●</b> 零配置 · 纯 Python 标准库 · 无需 MCP 服务</span>
+      <h1>给 AI 编程助手<br>一个<span class="grad">不会失忆</span>的<br>项目大脑</h1>
+      <p class="lead">TraceMind 是项目级局部记忆引擎：把每一次改动、每一句铁律、每一个待办都写进项目自己的 SQLite 记忆库——换会话、换 IDE、隔一个月回来，记忆都在。</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/halflifezyf2680/TraceMind-Skill/releases">下载安装包</a>
+        <a class="btn ghost" href="#how">看看它怎么运转 ↓</a>
+      </div>
+    </div>
+    <div class="terminal">
+      <div class="bar"><i></i><i></i><i></i></div>
+      <pre><span class="cm"># 记住一个坑 —— 说人话就行</span>
+<span class="gr">❝ 这个库并发写必须加文件锁，记住了 ❞</span>
+
+<span class="cm"># AI 自动落库，随时可召回</span>
+$ python scripts/memo.py add "…" \
+    <span class="or">--category</span> 铁律
+
+<span class="cm"># 两个月后模糊召回照样命中</span>
+$ python scripts/recall.py "并发 锁 lock"</pre>
+    </div>
+  </div>
+</div>
+
+<!-- Features -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Features</span>
+      <h2>五件小事，拼成一个可靠的项目记忆</h2>
+      <p>每一件都足够小、足够确定；组合起来，AI 在你的项目里就有了长期记忆。</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="ico">🧩</div>
+        <h3>零配置插拔即用</h3>
+        <p>把 Skill 文件夹放进技能目录即可。无需服务端、无需 Docker、无需 MCP 配置，全部只用 Python 标准库。</p>
+      </div>
+      <div class="card">
+        <div class="ico">🗒️</div>
+        <h3>时间线与备忘录</h3>
+        <p>重要改动后记一条 memo，自动同步 <code>dev-log.md</code> 与 JSONL 归档，并渲染出精美的 HTML 项目时间线。</p>
+      </div>
+      <div class="card">
+        <div class="ico">🔎</div>
+        <h3>智能模糊召回</h3>
+        <p>“宽进严出”算法：LIKE 宽匹配粗筛 + 近义词扩展 + 精确短语优先排序。忘了确切关键词也能翻出当年踩的坑。</p>
+      </div>
+      <div class="card">
+        <div class="ico">🧠</div>
+        <h3>三步反思工作流</h3>
+        <p>解决硬骨头之后：记录流水账 → 跨表翻找历史大坑 → 提炼铁律入库。避免重复采坑，也省下宝贵的上下文 Token。</p>
+      </div>
+      <div class="card">
+        <div class="ico">⚖️</div>
+        <h3>铁律速记</h3>
+        <p>一句“记住这个坑”“设为铁律”，教训立刻以「铁律」类目写入时间线库，可召回、可跨会话检索、永不走样。</p>
+      </div>
+      <div class="card">
+        <div class="ico">🔌</div>
+        <h3>跨会话 Hook 续传</h3>
+        <p>Token 用尽或要换 IDE？把任务和上下文挂起成 Pending Hook，新会话一开口就无缝续传。“换个工具继续跑”不再是噩梦。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section id="how" style="background: var(--bg-soft);">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">How it works</span>
+      <h2>从安装到产出的唯一主路径</h2>
+      <p>没有魔法。数据只落在你项目的 <code style="font-family:var(--mono);color:var(--accent)">.mpm-data/mcp_memory.db</code> 里，尽在掌握。</p>
+    </div>
+    <div class="flow">
+      <div class="step">
+        <h3>挂载 Skill</h3>
+        <p>首次唤起时，AI 把协议规则块写入宿主规则文件（<code>AGENTS.md</code> 等），从此按规矩办事。</p>
+      </div>
+      <div class="step">
+        <h3>初始化存储</h3>
+        <p><code>init.py</code> 在项目根建立 SQLite 记忆库与 <code>dev-log.md</code> 快照，一次到位。</p>
+      </div>
+      <div class="step">
+        <h3>日常读写</h3>
+        <p><code>memo.py</code> 记录事件，<code>recall.py</code> 模糊召回，<code>hook.py</code> 挂起与续传待办。</p>
+      </div>
+      <div class="step">
+        <h3>沉淀产出</h3>
+        <p><code>timeline.py</code> 渲染时间线页面；<code>dev-log.md</code> 与归档 JSONL 与数据库永远同源同步。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Scripts -->
+<section id="scripts">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Scripts</span>
+      <h2>五个脚本，各管一件事</h2>
+      <p>记不住参数没关系——每个脚本都支持 <code style="font-family:var(--mono);color:var(--accent)">--help</code>，而且大部分时候 AI 替你跑。</p>
+    </div>
+    <table>
+      <thead><tr><th>脚本</th><th>职责</th><th>你会怎么说</th></tr></thead>
+      <tbody>
+        <tr><td class="script">init.py</td><td>初始化 SQLite 记忆库与开发日志快照</td><td class="quotes">“初始化 tracemind”</td></tr>
+        <tr><td class="script">memo.py</td><td>记录时间线事件（含「铁律」类目），同步 dev-log 与归档</td><td class="quotes">“记住这个坑”“设为铁律”</td></tr>
+        <tr><td class="script">recall.py</td><td>近义词扩展 + 宽进严出的历史模糊召回</td><td class="quotes">“以前踩过这坑吗”“查一下历史”</td></tr>
+        <tr><td class="script">hook.py</td><td>创建 / 列出 / 释放跨会话 Pending Hook</td><td class="quotes">“先挂起，回头继续”“记个思路”</td></tr>
+        <tr><td class="script">timeline.py</td><td>渲染 HTML 项目演进时间线</td><td class="quotes">“打开 timeline”</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Usage -->
+<section id="usage" style="background: var(--bg-soft);">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Daily use</span>
+      <h2>不用背命令，说人话</h2>
+      <p>触发词内建于协议块，装好之后这些话直接说：</p>
+    </div>
+    <div class="chips">
+      <div class="chip">💡 “想到个新功能，<b>记个思路</b>”<small>→ 创建 Pending Hook 待办</small></div>
+      <div class="chip">⚠️ “这个坑以后别再踩，<b>设为铁律</b>”<small>→ 以铁律类目写入记忆库</small></div>
+      <div class="chip">📚 “<b>之前</b>这个报错怎么解决的？”<small>→ 模糊召回历史记录</small></div>
+      <div class="chip">🌍 “任务总结成待办，我要<b>换 Cursor 继续跑</b>”<small>→ 挂起上下文，无缝续传</small></div>
+      <div class="chip">📈 “<b>打开 timeline</b>”<small>→ 渲染并展示项目时间线</small></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>TraceMind · MIT License · 数据 100% 存在你自己的项目里</span>
+    <span><a href="https://github.com/halflifezyf2680/TraceMind-Skill">GitHub</a> &nbsp;·&nbsp; <a href="../README.md">中文文档</a> &nbsp;·&nbsp; <a href="../README_en.md">English</a></span>
+  </div>
+</footer>
+
+<script>
+  const root = document.documentElement;
+  if (localStorage.theme === 'dark' || (!('theme' in localStorage) && matchMedia('(prefers-color-scheme: dark)').matches)) root.classList.add('dark');
+  document.getElementById('themeBtn').onclick = () => {
+    root.classList.toggle('dark');
+    localStorage.theme = root.classList.contains('dark') ? 'dark' : 'light';
+  };
+</script>
+</body>
+</html>
