@@ -17,8 +17,11 @@
     --accent: #5b6cff;
     --accent-2: #9061f9;
     --accent-soft: rgba(91, 108, 255, .09);
-    --code-bg: #0f172a;
-    --code-text: #dbe4ff;
+    --term-bg: #ffffff;
+    --term-text: #38445c;
+    --term-cm: #96a3b8;
+    --term-gr: #15803d;
+    --term-or: #c2410c;
     --shadow: 0 10px 30px -12px rgba(28, 36, 51, .16);
     --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "JetBrains Mono", monospace;
   }
@@ -32,8 +35,11 @@
     --accent: #8ea1ff;
     --accent-2: #b79bff;
     --accent-soft: rgba(142, 161, 255, .12);
-    --code-bg: #0a101f;
-    --code-text: #cdd8f6;
+    --term-bg: #0a101f;
+    --term-text: #cdd8f6;
+    --term-cm: #64748b;
+    --term-gr: #86efac;
+    --term-or: #fca5a5;
     --shadow: 0 14px 34px -14px rgba(0, 0, 0, .55);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -68,10 +74,13 @@
   nav a.link:hover { color: var(--text); background: var(--accent-soft); }
   .theme-btn {
     border: 1px solid var(--line); background: var(--card); color: var(--muted);
-    width: 34px; height: 34px; border-radius: 9px; cursor: pointer; font-size: 15px;
-    display: grid; place-items: center;
+    width: 34px; height: 34px; border-radius: 9px; cursor: pointer;
+    display: grid; place-items: center; padding: 0;
   }
-  .theme-btn:hover { color: var(--text); }
+  .theme-btn svg { display: block; }
+  .theme-btn:hover { color: var(--text); border-color: var(--accent); }
+  html.dark .ico-moon { display: none; }
+  html:not(.dark) .ico-sun { display: none; }
 
   /* ---------- hero ---------- */
   .hero { padding: 84px 0 56px; position: relative; overflow: hidden; }
@@ -106,14 +115,14 @@
   .btn.ghost { border: 1px solid var(--line); color: var(--text); background: var(--card); }
 
   .terminal {
-    background: var(--code-bg); border-radius: 16px; box-shadow: var(--shadow);
-    font-family: var(--mono); font-size: 13px; overflow: hidden; border: 1px solid rgba(148, 163, 184, .18);
+    background: var(--term-bg); border-radius: 16px; box-shadow: var(--shadow);
+    font-family: var(--mono); font-size: 13px; overflow: hidden; border: 1px solid var(--line);
   }
-  .terminal .bar { display: flex; gap: 7px; padding: 13px 16px; border-bottom: 1px solid rgba(148, 163, 184, .14); }
+  .terminal .bar { display: flex; gap: 7px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
   .terminal .bar i { width: 11px; height: 11px; border-radius: 50%; background: #334155; }
   .terminal .bar i:nth-child(1) { background: #f66; } .terminal .bar i:nth-child(2) { background: #fc3; } .terminal .bar i:nth-child(3) { background: #4c4; }
-  .terminal pre { padding: 18px 20px 22px; color: var(--code-text); line-height: 2; overflow-x: auto; }
-  .terminal .cm { color: #64748b; } .terminal .gr { color: #86efac; } .terminal .or { color: #fca5a5; }
+  .terminal pre { padding: 18px 20px 22px; color: var(--term-text); line-height: 2; overflow-x: auto; }
+  .terminal .cm { color: var(--term-cm); } .terminal .gr { color: var(--term-gr); } .terminal .or { color: var(--term-or); }
 
   /* ---------- sections ---------- */
   section { padding: 64px 0; }
@@ -202,7 +211,10 @@
         <a class="link" href="#how">架构</a>
         <a class="link" href="#scripts">脚本</a>
         <a class="link" href="#usage">使用</a>
-        <button class="theme-btn" id="themeBtn" title="切换主题" aria-label="切换主题">◐</button>
+        <button class="theme-btn" id="themeBtn" title="切换主题" aria-label="切换主题">
+          <svg class="ico-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
       </div>
     </nav>
   </div>
@@ -240,7 +252,7 @@ $ python scripts/recall.py "并发 锁 lock"</pre>
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Features</span>
-      <h2>五件小事，拼成一个可靠的项目记忆</h2>
+      <h2>六件小事，拼成一个可靠的项目记忆</h2>
       <p>每一件都足够小、足够确定；组合起来，AI 在你的项目里就有了长期记忆。</p>
     </div>
     <div class="grid">
