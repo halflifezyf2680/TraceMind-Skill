@@ -37,25 +37,20 @@ Use the current project root as `--root .` unless the user explicitly names anot
 Required behavior for specific triggers:
 - To render the timeline, use:
   `python <tracemind-skill-dir>/scripts/timeline.py --root .`
-- When the user explicitly says "记住", "铁律", "避坑", "known fact", use `remember.py add`.
+- When the user explicitly says "记住", "铁律", "避坑", or "经验", record it as an iron-rule memo:
+  `python <tracemind-skill-dir>/scripts/memo.py add "the lesson" --root . --category 铁律 --entity "Entity" --act "Iron Rule" --path "relative/path"`
 - When work is blocked, pending, waiting for confirmation, use `hook.py`.
 
-Lifecycle Hooks (MANDATORY for every task):
+Lifecycle Hooks (for complex, stubborn, or major phased tasks; skip trivial edits to save tokens):
 
-**1. BEFORE starting work (Context Loading):**
-- Check for known pitfalls before coding:
-  `python <tracemind-skill-dir>/scripts/remember.py before-action --root . --task "brief task description"`
-
-**2. AFTER completing a complex, stubborn, or major phased task (The 3-Step Reflection Flow):**
-To save tokens, do NOT run this for trivial edits. But for major milestones or hard-to-fix bugs, you MUST execute this 3-step sequence:
+**The 3-Step Reflection Flow:**
 - Step 1 (Record): Log the raw history into the timeline.
   `python <tracemind-skill-dir>/scripts/memo.py add "why this changed" --root . --category 修改 --entity "Entity" --act "Action" --path "relative/path"`
 - Step 2 (Cross-Check): Check if you've tripped over this component/issue in the past.
   `python <tracemind-skill-dir>/scripts/recall.py "keywords of changed component"`
-- Step 3 (Abstract & Evolve): Autonomously reflect on the recall results and your current work. Use `--observe` to extract new pitfalls or patterns as candidates.
-  `python <tracemind-skill-dir>/scripts/remember.py after-action --root . --result success --adopted "<id>" --observe "Extracted lesson 1||Extracted lesson 2"`
+- Step 3 (Abstract): Extract reusable lessons from the recall results and current work, then record each one as an iron-rule memo (see 铁律 command above).
 
-Keep memo history, known facts, and hooks separate.
+Keep memo history and hooks separate.
 ```
 
 Replace `<tracemind-skill-dir>` with the actual skill directory path if the host rules file does not support variables.

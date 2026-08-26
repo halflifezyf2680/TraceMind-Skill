@@ -9,8 +9,8 @@
 - **Zero-config & Plug-and-Play**: No servers to deploy. Drop the skill into your directory, and it autonomously manages an SQLite memory bank in your project root.
 - **Timeline & Memos**: Records a memo after any code or document change, rendering a beautiful HTML timeline of your project's development history.
 - **Smart Fuzzy Recall**: Uses a "Broad-in, Strict-out" algorithm to flawlessly retrieve history even if the AI misremembers exact keywords.
-- **3-Step Reflection Flow**: After solving complex bugs, the AI triggers a "Record history -> Cross-reference pitfalls -> Extract new rules" loop, saving Context Tokens while evolving its knowledge.
-- **Fast Experience Evolution**: Once a candidate lesson is validated, it immediately breaches the confidence threshold and is automatically hardcoded into your IDE's system rules (e.g., `.cursor/rules` or `AGENTS.md`).
+- **3-Step Reflection Flow**: After solving complex bugs, the AI triggers a "Record history -> Cross-reference pitfalls -> Extract iron rules" loop, saving Context Tokens while evolving its knowledge.
+- **Fast Experience Capture**: The moment you say "Remember this pitfall" or "Make this a strict rule", the lesson is written into the timeline as an iron-rule entry — recallable, searchable across sessions, never repeated.
 
 ## 📦 Installation
 
@@ -28,7 +28,7 @@ The AI will automatically mount the skill, read the built-in protocol, write the
 
 ### Daily Interaction
 You don't need to memorize complex commands. Just talk to your AI using natural language:
-- **"Remember this pitfall" / "Make this a strict rule"**: The AI will immediately log it into the candidate memory pool.
+- **"Remember this pitfall" / "Make this a strict rule"**: The AI will immediately log it into the timeline as an iron-rule entry.
 - **"Open timeline"**: The AI will render and open a beautiful project timeline HTML page.
 - **"Summarize current task into a todo, I'm switching to Cursor"** or **"I have an idea for a feature, log it"**: The AI will create a cross-session Pending Hook, allowing you to seamlessly resume context anywhere.
 

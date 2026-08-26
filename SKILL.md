@@ -1,6 +1,6 @@
 ---
 name: tracemind
-description: "Project memory skill using bundled Python scripts, no MCP required. Use when Codex needs project-local memory: initialize TraceMind storage, record important changes, recall project history, remember reusable lessons (记住, 记下来, 铁律, 避坑, known facts), manage pending hooks/todos, render a project timeline, or create project-level rules for TraceMind usage."
+description: "Project memory skill using bundled Python scripts, no MCP required. Use when Codex needs project-local memory: initialize TraceMind storage, record important changes, recall project history, capture lessons and iron rules as timeline entries (记住, 记下来, 铁律, 避坑), manage pending hooks/todos, render a project timeline, or create project-level rules for TraceMind usage."
 ---
 
 # TraceMind
@@ -25,10 +25,7 @@ Run scripts from this skill's bundled `scripts/` directory.
 | Record important project history | `python <tracemind-skill-dir>/scripts/memo.py add "..." --root <project-root>` |
 | Search memo history | `python <tracemind-skill-dir>/scripts/recall.py "keywords" --root <project-root>` |
 | Render timeline HTML | `python <tracemind-skill-dir>/scripts/timeline.py --root <project-root>` |
-| Remember a reusable rule, lesson, pitfall, or "记住" fact | `python <tracemind-skill-dir>/scripts/remember.py add "..." --root <project-root>` |
-| Recall known facts before work | `python <tracemind-skill-dir>/scripts/remember.py before-action --root <project-root> --task "..."` |
-| Update known facts after work | `python <tracemind-skill-dir>/scripts/remember.py after-action --root <project-root> --result success --adopted 1 --observe "..."` |
-| Compact known facts once 10+ are active | `python <tracemind-skill-dir>/scripts/remember.py maintain --root <project-root>` |
+| Record a lesson or iron rule ("记住", "铁律", "避坑") | `python <tracemind-skill-dir>/scripts/memo.py add "the lesson" --root <project-root> --category 铁律 --entity "Entity" --act "Iron Rule" --path "path"` |
 | Create/list/release pending hooks | `python <tracemind-skill-dir>/scripts/hook.py create/list/release ... --root <project-root>` |
 
 Do not expect Codex to remember many modes. Choose the script by action name first, then use `--help` if arguments are unclear.
@@ -43,18 +40,16 @@ Do not expect Codex to remember many modes. Choose the script by action name fir
      python <tracemind-skill-dir>/scripts/init.py --root .
      ```
      This initializes `.mpm-data/mcp_memory.db` and the `dev-log.md` snapshot.
-2. **Before starting work (Context Loading)**:
-   Run `python <tracemind-skill-dir>/scripts/remember.py before-action --root . --task "..."` to check for known pitfalls.
-3. **After completing a complex, stubborn, or major phased task (The 3-Step Reflection Flow)**:
+2. **After completing a complex, stubborn, or major phased task (The 3-Step Reflection Flow)**:
    To save tokens, do NOT run this for trivial edits. But for major milestones or hard-to-fix bugs, execute this sequence:
    * **Step 1 (Record)**: Log the raw change history:
      `python <tracemind-skill-dir>/scripts/memo.py add "why this changed" --root . --category 修改 --entity "Entity" --act "Action" --path "path"`
    * **Step 2 (Cross-Check)**: Check if you've tripped over this issue in the past:
      `python <tracemind-skill-dir>/scripts/recall.py "keywords"`
-   * **Step 3 (Abstract & Evolve)**: Autonomously extract new patterns using `--observe`:
-     `python <tracemind-skill-dir>/scripts/remember.py after-action --root . --result success --adopted "<id>" --observe "Extracted lesson 1"`
-4. When the user explicitly says "记住", "铁律", "避坑", or "known fact", use `remember.py add`.
-5. When work is blocked, pending, or waiting for confirmation, use `hook.py`.
+   * **Step 3 (Abstract)**: Extract reusable lessons from the recall results and the current task, then record each lesson as an iron-rule memo:
+     `python <tracemind-skill-dir>/scripts/memo.py add "the lesson" --root . --category 铁律 --entity "Entity" --act "Iron Rule" --path "path"`
+3. When the user explicitly says "记住", "铁律", "避坑", or "经验", record it the same way: `memo.py add` with `--category 铁律`.
+4. When work is blocked, pending, or waiting for confirmation, use `hook.py`.
 
 For the exact protocol and trigger language, read `references/tracemind-protocol.md`.
 
