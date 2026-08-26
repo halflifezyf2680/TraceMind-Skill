@@ -78,7 +78,7 @@ def before(args: argparse.Namespace) -> None:
             conn.execute("UPDATE known_facts SET hit_count = hit_count + 1, updated_at = ? WHERE id = ?", (now_text(), row["id"]))
             conn.execute(
                 """
-                INSERT INTO known_fact_events(event_type, fact_id, task_id, phase, context_signature, payload_json)
+                INSERT INTO fact_events(event_type, fact_id, task_id, phase, context_signature, payload_json)
                 VALUES ('exposure', ?, ?, ?, ?, ?)
                 """,
                 (row["id"], ctx.task_id, ctx.phase, ctx.keywords()[:240], json_payload({"mode": "before_action"})),

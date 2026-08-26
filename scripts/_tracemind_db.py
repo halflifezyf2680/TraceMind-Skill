@@ -351,7 +351,7 @@ def _render_trace_mind_facts_block(rows: Iterable[sqlite3.Row]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def sync_trace_mind_facts(root: Path, conn: sqlite3.Connection, min_adopt_count: int = 1, min_confidence: float = 0.60) -> Path:
+def sync_trace_mind_facts(root: Path, conn: sqlite3.Connection, min_adopt_count: int = 2, min_confidence: float = 0.75) -> Path:
     rows = conn.execute(
         """
         SELECT * FROM known_facts
