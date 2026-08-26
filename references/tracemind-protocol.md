@@ -69,3 +69,4 @@ Use `hook.py` for:
 - On first use in a project, the skill should also bootstrap `dev-log.md` so the human-readable log stays aligned with the database.
 - Each memo add should refresh `dev-log.md` and append the same entry to `dev-log-archive/memo_archive.jsonl`.
 - Promotion threshold for `AGENTS.md`: `after-action` evidence with `adopt_count >= 2` and `confidence >= 0.75`.
+- Fact compaction: when active known facts reach 10, `maintain` archives decayed facts (`confidence <= 0.15`), merges near-duplicates (token similarity `>= 0.85` within the same scope), and the agent must consolidate remaining related facts into summary facts via `add` + `maintain --archive-ids`.

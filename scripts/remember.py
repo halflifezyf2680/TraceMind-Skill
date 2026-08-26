@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import difflib
+import re
 
 from _tracemind_db import (
     bootstrap_project,
@@ -16,6 +18,104 @@ from _tracemind_db import (
     sync_trace_mind_facts,
 )
 
+FACT_COMPACTION_THRESHOLD = 10
+FACT_ARCHIVE_CONFIDENCE = 0.15
+FACT_DEDUPE_RATIO = 0.85
+
+
+def _norm_tokens(text: str) -> list[str]:
+    return re.sub(r"\s+", " ", text or "").strip().lower().split()
+
+
+def _summary_duplicate(a_row, b_row) -> bool:
+    # Token-sequence similarity, not char similarity: template-sibling facts
+    # ("topic 1 module1" vs "topic 2 module2") must not merge, because a
+    # wrong merge destroys a distinct fact.
+    if (a_row["scope"] or "") != (b_row["scope"] or ""):
+        return False
+    return difflib.SequenceMatcher(
+        None, _norm_tokens(a_row["summarize"]), _norm_tokens(b_row["summarize"])
+    ).ratio() >= FACT_DEDUPE_RATIO
+
+
+def _active_facts(conn) -> list:
+    return conn.execute(
+        """
+        SELECT * FROM known_facts
+        WHERE status NOT IN ('rejected', 'archived', 'superseded')
+        ORDER BY confidence DESC, updated_at DESC, id DESC
+        """
+    ).fetchall()
+
+
+def maintain_pass(conn) -> dict:
+    """Deterministic fact maintenance.
+
+    Archives decayed facts (confidence <= FACT_ARCHIVE_CONFIDENCE), merges
+    near-duplicate summaries (ratio >= FACT_DEDUPE_RATIO) into the stronger
+    fact, and emits a compaction directive when active facts still reach
+    FACT_COMPACTION_THRESHOLD. Semantic consolidation stays with the LLM:
+    it merges related facts into one summary via `add`, then archives the
+    merged-away ids via `maintain --archive-ids`.
+    """
+    now = now_text()
+    decayed = conn.execute(
+        """
+        UPDATE known_facts SET status = 'archived', updated_at = ?
+        WHERE status NOT IN ('rejected', 'archived', 'superseded') AND confidence <= ?
+        """,
+        (now, FACT_ARCHIVE_CONFIDENCE),
+    ).rowcount
+
+    # Keep the stronger fact on merge; on a confidence tie keep the older
+    # fact (smaller id), which carries the original wording and hit history.
+    facts = sorted(_active_facts(conn), key=lambda r: (-r["confidence"], r["id"]))
+    superseded_ids: set[int] = set()
+    merged = []
+    for i, keep in enumerate(facts):
+        if keep["id"] in superseded_ids:
+            continue
+        for drop in facts[i + 1:]:
+            if drop["id"] in superseded_ids:
+                continue
+            if _summary_duplicate(keep, drop):
+                conn.execute(
+                    "UPDATE known_facts SET support_count = support_count + ?, updated_at = ? WHERE id = ?",
+                    (drop["support_count"] + 1, now, keep["id"]),
+                )
+                conn.execute(
+                    "UPDATE known_facts SET status = 'superseded', updated_at = ? WHERE id = ?",
+                    (now, drop["id"]),
+                )
+                superseded_ids.add(drop["id"])
+                merged.append((keep["id"], drop["id"]))
+
+    active = _active_facts(conn)
+    print(
+        f"maintenance: archived_decayed={decayed} merged_duplicates={len(merged)} active={len(active)}"
+    )
+    if len(active) >= FACT_COMPACTION_THRESHOLD:
+        print(
+            f"Compaction required: {len(active)} active facts (threshold {FACT_COMPACTION_THRESHOLD})."
+        )
+        print("Merge related facts into consolidated summaries with `remember.py add`, then archive the merged-away ids:")
+        print("  python <tracemind-skill-dir>/scripts/remember.py maintain --root . --archive-ids <id1,id2>")
+        print_rows(
+            "Active facts to consolidate",
+            active,
+            lambda r: f"- [{r['id']}] conf={r['confidence']:.2f} adopts={r['adopt_count']} {r['summarize']}",
+        )
+    return {"archived_decayed": decayed, "merged": merged, "active_count": len(active)}
+
+
+def _maybe_compact(conn) -> None:
+    active_count = conn.execute(
+        "SELECT COUNT(*) FROM known_facts WHERE status NOT IN ('rejected', 'archived', 'superseded')"
+    ).fetchone()[0]
+    if active_count >= FACT_COMPACTION_THRESHOLD:
+        print(f"known facts reached {active_count} (threshold {FACT_COMPACTION_THRESHOLD}); compacting")
+        maintain_pass(conn)
+
 
 def add(args: argparse.Namespace) -> None:
     ctx = context_from_args(args)
@@ -29,6 +129,7 @@ def add(args: argparse.Namespace) -> None:
             """,
             (args.type, args.fact, ctx.scope(), ctx.keywords(), 0.45, "candidate", "manual", ctx.task_id),
         )
+        _maybe_compact(conn)
     print(f"known fact recorded: id={cur.lastrowid} type={args.type}")
 
 
@@ -143,6 +244,7 @@ def after(args: argparse.Namespace) -> None:
                 """,
                 (fact_type, obs, ctx.scope(), ctx.keywords(), 0.45, ctx.task_id),
             )
+        _maybe_compact(conn)
         synced_rules = sync_trace_mind_facts(root, conn)
     print(f"known fact outcome updated: adopted={len(adopted)} rejected={len(rejected)} observations={len(observations)}")
     print(f"rules synced: {synced_rules}")
@@ -152,6 +254,15 @@ def maintain(args: argparse.Namespace) -> None:
     root = project_root(args.root)
     bootstrap_project(root)
     with connect(root) as conn:
+        if args.archive_ids:
+            ids = [int(x) for x in args.archive_ids.split(",") if x.strip()]
+            for fact_id in ids:
+                conn.execute(
+                    "UPDATE known_facts SET status = 'archived', updated_at = ? WHERE id = ?",
+                    (now_text(), fact_id),
+                )
+            print(f"facts archived after merge: {len(ids)}")
+        maintain_pass(conn)
         rows = conn.execute("SELECT status, COUNT(*) AS count FROM known_facts GROUP BY status ORDER BY status").fetchall()
     print_rows("Known fact maintenance snapshot", rows, lambda r: f"- {r['status']}: {r['count']}")
 
@@ -190,6 +301,7 @@ def main() -> None:
 
     maintain_parser = sub.add_parser("maintain")
     maintain_parser.add_argument("--root", default=".")
+    maintain_parser.add_argument("--archive-ids", default="", help="Comma-separated fact IDs archived after semantic merging.")
     maintain_parser.set_defaults(func=maintain)
 
     args = parser.parse_args()

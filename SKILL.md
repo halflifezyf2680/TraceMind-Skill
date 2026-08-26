@@ -28,6 +28,7 @@ Run scripts from this skill's bundled `scripts/` directory.
 | Remember a reusable rule, lesson, pitfall, or "记住" fact | `python <tracemind-skill-dir>/scripts/remember.py add "..." --root <project-root>` |
 | Recall known facts before work | `python <tracemind-skill-dir>/scripts/remember.py before-action --root <project-root> --task "..."` |
 | Update known facts after work | `python <tracemind-skill-dir>/scripts/remember.py after-action --root <project-root> --result success --adopted 1 --observe "..."` |
+| Compact known facts once 10+ are active | `python <tracemind-skill-dir>/scripts/remember.py maintain --root <project-root>` |
 | Create/list/release pending hooks | `python <tracemind-skill-dir>/scripts/hook.py create/list/release ... --root <project-root>` |
 
 Do not expect Codex to remember many modes. Choose the script by action name first, then use `--help` if arguments are unclear.

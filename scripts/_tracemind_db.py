@@ -35,6 +35,9 @@ Required behavior:
   `python <tracemind-skill-dir>/scripts/remember.py ... --root .`
 - When work is blocked, pending, waiting for confirmation, or should become a todo/hook, use:
   `python <tracemind-skill-dir>/scripts/hook.py ... --root .`
+- When active known facts reach 10, compact them:
+  `python <tracemind-skill-dir>/scripts/remember.py maintain --root .`
+  Merge related facts into consolidated summaries via `remember.py add`, then archive merged-away ids via `remember.py maintain --root . --archive-ids <id1,id2>`
 
 Keep memo history, known facts, and hooks separate.
 
